@@ -3,7 +3,8 @@ import { NextResponse } from 'next/server';
 export async function POST(request) {
   try {
     const { email, password } = await request.json();    
-    const goResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/auth/login`, {
+    const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
+    const goResponse = await fetch(`${backendUrl}/api/core/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })

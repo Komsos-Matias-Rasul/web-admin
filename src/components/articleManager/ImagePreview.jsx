@@ -16,13 +16,14 @@ const fetchArticleCover = async (endpoint) => {
   }
   const { data } = await res.json()
 
-  const splitCoverImg = data.coverImg.split("/").pop()
+  const coverImg = data.coverImg || "/static/placeholder.jpg"
+  const splitCoverImg = coverImg.split("/").pop()
   const fileName = decodeURIComponent(splitCoverImg)
 
   const cover = {
     articleId: data.articleId,
-    coverImg: data.coverImg,
-    thumbnailImg: data.thumbnailImg,
+    coverImg,
+    thumbnailImg: data.thumbnailImg || "/static/placeholder.jpg",
     fileName,
   }
   return cover

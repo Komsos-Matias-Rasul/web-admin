@@ -17,7 +17,8 @@ const fetchEditionData = async (endpoint) => {
   const editions = data.editions.map(edition => ({
     ...edition,
     key: edition.id,
-    coverImg: decodeURIComponent(edition.coverImg.split("/").pop()),
+    thumbImg: edition.thumbImg || "/static/placeholder.jpg",
+    coverImg: decodeURIComponent((edition.coverImg || "/static/placeholder.jpg").split("/").pop()),
     publishedAt: edition.publishedAt && new Date(edition.publishedAt).toLocaleString('id-US', {
       dateStyle:'medium',
     }),

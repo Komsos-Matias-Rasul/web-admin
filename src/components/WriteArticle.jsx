@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 
@@ -22,9 +22,11 @@ export const Editor = dynamic(() => import("@/components/Editor"), {
             thumbText: articleData.thumbText,
           }),
         })
-      const jsonData = await res.json()
+      const jsonData = await res.json().catch(() => null)
       if (!res.ok) {
-        throw new Error(`${res.status} ${jsonData.data.error} (${jsonData._id})`)
+        const reason = jsonData?.data?.error ?? res.statusText
+        const traceId = jsonData?._id ? ` (${jsonData._id})` : ""
+        throw new Error(`${res.status} ${reason}${traceId}`)
       };
       const { data } = jsonData
       const lastUpdate = new Date(data.updatedAt).toLocaleString('id-US', {
@@ -42,27 +44,34 @@ export const Editor = dynamic(() => import("@/components/Editor"), {
   };
 
 const WriteArticle = ({ articleContents, articleId, articleLastUpdate }) => {
-  const [contents, setContents] = useState(articleContents);
+  const [contents, setContents] = useState(articleContents || { blocks: [] });
   const [lastUpdate, setLastUpdate] = useState(articleLastUpdate)
   const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    console.log(contents)
-  }, [contents])
+  const editorInstanceRef = useRef(null);
   
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault()
-    const items = contents.blocks
+    let latestContents = contents || { blocks: [] }
+    if (editorInstanceRef.current && typeof editorInstanceRef.current.save === "function") {
+      try {
+        await editorInstanceRef.current.isReady
+        latestContents = await editorInstanceRef.current.save()
+        setContents(latestContents)
+      } catch (_saveErr) {
+        // fallback to latest state
+      }
+    }
+    const items = Array.isArray(latestContents?.blocks) ? latestContents.blocks : []
     const paragraphs = []
-    items.forEach((item, i) => {
-      if (item.type === "paragraph") {
+    items.forEach((item) => {
+      if (item.type === "paragraph" && item.data?.text) {
         paragraphs.push(item.data.text)
       }
     })
     const thumbText = paragraphs.join(" ")
     const articleData = {
       id: articleId,
-      contents,
+      contents: latestContents,
       thumbText,
     }
     handleSubmit(articleData, setIsLoading, setLastUpdate)
@@ -92,8 +101,9 @@ const WriteArticle = ({ articleContents, articleId, articleLastUpdate }) => {
       <div className="bg-white rounded-lg shadow-lg px-16 py-4 w-full mb-8">
         <Editor 
           data={contents} 
+          editorInstanceRef={editorInstanceRef}
           onContentChange={(updatedContent) => {
-            setContents(prev => ({ ...prev, ...updatedContent }))
+            setContents(prev => ({ ...(prev || {}), ...updatedContent }))
           }}
           editorBlock="editorjs-container" 
         />

@@ -10,6 +10,9 @@ const handleSubmit = async (writerName, setIsLoading, onSuccess) => {
   try{
     const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/writer`, {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({"writer": writerName})
     })
     const jsonData = await res.json()

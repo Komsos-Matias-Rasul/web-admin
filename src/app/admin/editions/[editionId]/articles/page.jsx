@@ -22,13 +22,17 @@ const ArticleManagerPage = async ({ params }) => {
   let edTitle
   let isActive
   try{
-    const res = await fetch(`${process.env.BACKEND_URL}/api/core/editions/${Number(param.editionId)}/info`)
+    const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL
+    const res = await fetch(`${backendUrl}/api/core/editions/${Number(param.editionId)}/info`, {
+      cache: "no-store",
+    })
     const jsonData = await res.json()
     if (!res.ok){
       return <p>Error</p>
     }
-    edPublishDate = jsonData.data.published_at
-    isActive = jsonData.data.active_edition === jsonData.data.id
+    edPublishDate = jsonData.data.publishedAt ?? jsonData.data.published_at
+    const activeEditionId = jsonData.data.activeEdition ?? jsonData.data.active_edition
+    isActive = Number(activeEditionId) === Number(jsonData.data.id)
     edTitle = jsonData.data.title
   } catch(err) {
     console.error(err)

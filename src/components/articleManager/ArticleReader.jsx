@@ -7,6 +7,9 @@ import useSWR from "swr";
 const BlockTypeChip = ({type}) => <span className="z-100 select-none bg-slate-200 text-slate-600 rounded-full px-3 mt-1 absolute invisible scale-75 peer-hover:scale-100 peer-hover:visible right-0 transition-transform">{type}</span>
 
 const parseJSONContents = (contents) => {
+  if (!contents || !Array.isArray(contents.blocks) || contents.blocks.length === 0) {
+    return <p className="text-dark-primary/50 italic">Belum ada isi artikel.</p>
+  }
   return contents.blocks.map((block) => {
     if (block.type === "quote") {
       return (
@@ -70,11 +73,17 @@ const contentFetcher = async (endpoint) => {
     }
   }
   const { data } = await res.json()
-  const contentsJson = JSON.parse(data.contents)
-  let contents
-  if (!!contentsJson) {
-    contents = parseJSONContents(contentsJson)
-  } 
+  let contentsJson = { blocks: [] }
+  if (typeof data?.contents === "string" && data.contents.trim() !== "") {
+    try {
+      contentsJson = JSON.parse(data.contents)
+    } catch (_err) {
+      contentsJson = { blocks: [] }
+    }
+  } else if (data?.contents && typeof data.contents === "object") {
+    contentsJson = data.contents
+  }
+  const contents = parseJSONContents(contentsJson) 
 
   const readerData = {
     id: data.id,

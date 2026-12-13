@@ -10,6 +10,9 @@ const handleSubmit = async (data, setIsLoading, onSuccess) => {
   try{
     const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/category`, {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
         "category": data.categoryName,
         "editionId": data.editionId,

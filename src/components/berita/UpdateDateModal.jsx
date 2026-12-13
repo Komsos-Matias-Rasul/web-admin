@@ -12,6 +12,9 @@ const handleUpdate = async (beritaData, setIsLoading, onSuccess) => {
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/berita/${Number(beritaData.id)}`,
       {
         method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(beritaData)
       })
     const jsonData = await res.json()
@@ -63,11 +66,14 @@ export const UpdateBerita = ({ initialData, onSuccess }) => {
           className="text-sm bg-amber-500 text-white font-bold hover:bg-amber-400 active:bg-amber-600 p-2 rounded-lg transition-colors cursor-pointer"
           aria-label="update date"
           title="Perbarui Tanggal Berita"
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setBeritaData(initialData)
+            setIsModalOpen(true)
+          }}
         >
         <FiEdit size={15} />
         </button>
-        <ModalComponent isOpen={isModalOpen}>
+        <ModalComponent isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
           <p className="text-dark-primary text-lg font-semibold mb-4">Perbarui Tanggal Berita</p>
           <form onReset={onReset} onSubmit={onSubmit} className="w-[50vw]">
             <div className="flex flex-col gap-4 mt-4">

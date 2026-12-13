@@ -81,12 +81,17 @@ export const SettingsModal = ({
         className="text-sm bg-blue-primary text-white font-bold hover:bg-blue-400 active:bg-sky-700 px-4 py-2 rounded-lg transition-colors cursor-pointer"
         aria-label="update article"
         title="Update Article Info"
-        onClick={() => setIsModalOpen(true)}
+        onClick={() => {
+          setArticleTitle(initialData.title)
+          setSelectedWriter(initialData.writerId)
+          setSelectedCategory(initialData.categoryId)
+          setIsModalOpen(true)
+        }}
       >
       Perbarui Informasi
       </button>
 
-      <ModalComponent isOpen={isModalOpen}>
+      <ModalComponent isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
         <div className="text-dark-primary text-lg font-semibold">Perbarui Informasi Artikel</div>
         <form onReset={onReset} onSubmit={onSubmit} className="w-120">
           <div className="flex flex-col gap-4 mt-4">
@@ -116,7 +121,7 @@ export const SettingsModal = ({
                     label: writer.writerName 
                   })).find(c => c.value === Number(selectedWriter)) || null}
                   
-                  onChange={(selected) => setSelectedWriter(selected.id)}
+                  onChange={(selected) => setSelectedWriter(selected?.id ?? selected?.value ?? "")}
                   options={writers.data.map(writer => ({
                     value: writer.id,
                     label: writer.writerName,
@@ -158,7 +163,7 @@ export const SettingsModal = ({
                   value: category.id,
                   label: category.label
                 }))}
-                disabled={isLoading}
+                isDisabled={isLoading}
                 className="w-full focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 required
               >

@@ -26,6 +26,9 @@ const asyncArticleThumbnailCompress = (path, id) => {
       await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/articles/${id}/cover/thumbnail`,
         {
           method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             fileName: jsonData.url,
           })
@@ -47,6 +50,9 @@ const handleUploadArticleCover = async(fileData, setIsLoading, onSuccess) => {
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/articles/${Number(fileData.articleId)}/cover`,
       {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           fileName: fileData.fileName,
           contentType: fileData.selectedImage.type,
@@ -79,6 +85,9 @@ const handleUploadArticleCover = async(fileData, setIsLoading, onSuccess) => {
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/articles/${Number(fileData.articleId)}/cover/rename`,
       {
         method: 'PUT',
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           source: "google-cloud",
           newHeadline: fileName,
@@ -118,6 +127,9 @@ const asyncEditionThumbnailCompress = (path, id) => {
       await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/editions/${id}/cover/thumbnail`,
         {
           method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             fileName: jsonData.url,
           })
@@ -139,6 +151,9 @@ const handleUploadEditionCover = async(fileData, setIsLoading, onSuccess = () =>
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/editions/${Number(fileData.editionId)}/cover`,
       {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           fileName: fileData.fileName,
           contentType: fileData.selectedImage.type,
@@ -170,6 +185,9 @@ const handleUploadEditionCover = async(fileData, setIsLoading, onSuccess = () =>
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/editions/${Number(fileData.editionId)}/cover/rename`,
       {
         method: 'PUT',
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           source: "google-cloud",
           newCover: fileName,

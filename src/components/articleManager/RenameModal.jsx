@@ -33,6 +33,9 @@ const handleRenameArticleCover = async(fileData, setIsLoading, onSuccess) => {
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/articles/${Number(fileData.articleId)}/cover/rename`,
       {
         method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           newHeadline: encodeURIComponent(fileData.fileName),
           source: "user-input"
@@ -81,6 +84,9 @@ const handleRenameEditionCover = async(fileData, setIsLoading, onSuccess) => {
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/editions/${Number(fileData.editionId)}/cover/rename`,
       {
         method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           newCover: encodeURIComponent(fileData.fileName),
           source: "user-input"

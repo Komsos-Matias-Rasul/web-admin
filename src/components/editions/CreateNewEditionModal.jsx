@@ -8,6 +8,9 @@ const handleSubmit = async (editionData, setIsLoading, _onSuccess) => {
     setIsLoading(true)
     const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/edition`, {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
         "title": editionData.title,
         "year": Number(editionData.year)

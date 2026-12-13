@@ -10,6 +10,9 @@ const updateEditionInfo = async (data, setIsLoading, onSuccess) => {
     setIsLoading(true)
     const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/editions/${data.id}/save-info`, {
       method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(data),
     })
     const jsonData = await res.json()
@@ -63,7 +66,10 @@ export const EditEditionInfoModal = ({ initialData, onSuccess }) => {
         className="bg-amber-500 text-white hover:bg-amber-400 active:bg-amber-600 p-2 rounded-lg transition-colors cursor-pointer"
         aria-label="update"
         title="Update info"
-        onClick={()=> setIsModalOpen(true)}
+        onClick={() => {
+          setEditionData(initialData)
+          setIsModalOpen(true)
+        }}
         >
           <AiFillEdit size={15} />
       </button>

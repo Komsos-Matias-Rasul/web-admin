@@ -7,13 +7,19 @@ import { FiUploadCloud } from "react-icons/fi"
 const asyncBeritaImgCompress = (path, id) => {
   return new Promise(async(resolve, reject) => {
     try{
-      await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/berita/${id}/cover/thumbnail`,
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/berita/${id}/cover/thumbnail`,
         {
           method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             objPath: path,
           })
         })
+      if (!res.ok) {
+        toast.warning("Gagal memperbarui thumbnail berita")
+      }
       resolve()
     } catch (err) {
       toast.warning("Failed to generate thumbnail")
@@ -29,6 +35,9 @@ const handleSubmit = async (beritaData, setIsLoading, _onSuccess) => {
     const contentType = beritaData.selectedImage.type
     let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/berita`, {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({...beritaData, contentType, selectedImage: null})
     })
     const jsonData = await res.json()
@@ -48,8 +57,8 @@ const handleSubmit = async (beritaData, setIsLoading, _onSuccess) => {
       throw new Error(`${res.status}`)
     }
 
-    // call asynchronous work to cloud function
-    asyncBeritaImgCompress(location, beritaId)
+    // Wait for thumbnail compression so the refreshed table immediately displays the thumbnail
+    await asyncBeritaImgCompress(location, beritaId).catch(() => null)
 
     toast.success("Berita berhasil ditambahkan")
     _onSuccess()
@@ -80,6 +89,9 @@ export const CreateNewBeritaModal = ({ onSuccess = () => null }) => {
     setPublishEnd("")
     setDescriptions("")
     setDetails("")
+    setFileName("")
+    setSelectedImage(null)
+    setPreviewUrl(null)
   }
 
   const handleImageChange = (event) => {
@@ -94,14 +106,18 @@ export const CreateNewBeritaModal = ({ onSuccess = () => null }) => {
 
   const onSubmit = (e) => {
     e.preventDefault()
+    if (!selectedImage) {
+      toast.error("Tentukan gambar berita yang akan diunggah.")
+      return
+    }
     if (!publishStart || !publishEnd) {
-      setError("kolom tanggal belum diisi.");
-      return;
+      toast.error("Kolom tanggal belum diisi.")
+      return
     }
 
     if (new Date(publishEnd) < new Date(publishStart)) {
-      setError("Tanggal berhenti publikasi harus berisi tanggal setelah mulai publikasi.");
-      return;
+      toast.error("Tanggal berhenti publikasi harus berisi tanggal setelah mulai publikasi.")
+      return
     }
 
     const beritaData = {
@@ -115,12 +131,7 @@ export const CreateNewBeritaModal = ({ onSuccess = () => null }) => {
       selectedImage,
     }
     const _onSuccess = () => {
-      setBeritaTitle("")
-      setSection("")
-      setPublishStart("")
-      setPublishEnd("")
-      setDescriptions("")
-      setDetails("")
+      onReset()
       setIsModalOpen(false)
       onSuccess()
     }

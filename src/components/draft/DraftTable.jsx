@@ -27,18 +27,21 @@ const fetchDraftsData = async (endpoint) => {
     }
   }
   const { data } = await res.json()
-  const artciles = data.articles.map((article) => ({
-    key: article.id,
-    title: <p className="w-56">{article.title}</p>,
-    writer: article.writer,
-    category: article.category,
-    updated_at: <p>{new Date(article.updated_at).toLocaleString('id-US', {
-      dateStyle:'short',
-    })} - {new Date(article.updated_at).toLocaleTimeString('id-US', {
-      timeStyle: "short",
-    })}</p>,
-    actions: <ActionsButtonGroup rowId={article.id} />,
-  }))
+  const artciles = data.articles.map((article) => {
+    const rawUpdatedAt = article.updatedAt ?? article.updated_at
+    return {
+      key: article.id,
+      title: <p className="w-56">{article.title}</p>,
+      writer: article.writer,
+      category: article.category,
+      updated_at: rawUpdatedAt ? <p>{new Date(rawUpdatedAt).toLocaleString('id-US', {
+        dateStyle:'short',
+      })} - {new Date(rawUpdatedAt).toLocaleTimeString('id-US', {
+        timeStyle: "short",
+      })}</p> : <p>-</p>,
+      actions: <ActionsButtonGroup rowId={article.id} />,
+    }
+  })
 
   return artciles
 }

@@ -1,3 +1,17 @@
+import { toast } from "sonner";
+
+function sanitizeImageFileName(rawName) {
+  const trimmed = String(rawName || "image.jpg").trim();
+  const lastDot = trimmed.lastIndexOf(".");
+  const base = (lastDot > 0 ? trimmed.slice(0, lastDot) : trimmed)
+    .replace(/\s+/g, "-")
+    .replace(/[\/\\?%*:|"<>^]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "") || "image";
+  const ext = lastDot > 0 ? trimmed.slice(lastDot) : ".jpg";
+  return `${base}${ext}`;
+}
+
 export default class SimpleImage {
   static get toolbox() {
     return {
@@ -6,8 +20,9 @@ export default class SimpleImage {
     };
   }
 
-  constructor({ data }) {
+  constructor({ data, api }) {
     this.data = data;
+    this.api = api;
     this.wrapper = undefined;
     this.relativeLocation = undefined;
   }
@@ -16,31 +31,42 @@ export default class SimpleImage {
     this.wrapper = document.createElement('div');
     
     this.wrapper.classList.add('text-dark-primary/75');
-    if (this.data && this.data.file){
+    if (this.data && this.data.file && this.data.file.url){
       this._createImage(this.data.file.url)
       return this.wrapper;
     }
     const input = document.createElement('input');
     
     this.wrapper.appendChild(input);
-    input.id = "content-img-input"
     input.setAttribute("type", "file")
-    input.setAttribute("accept", "image/*")
+    input.setAttribute("accept", "image/png,image/jpeg,image/jpg,image/webp")
     input.addEventListener("change", async (event) => {
       const file = event.target.files[0];
       if (file) {
+        const statusEl = document.createElement('p');
+        statusEl.textContent = 'Mengunggah gambar...';
+        statusEl.className = 'text-sm text-blue-primary italic my-2';
+        this.wrapper.appendChild(statusEl);
         try{
+          const safeFileName = sanitizeImageFileName(file.name);
           const articleId = window.location.pathname.split("/admin/editor/")[1] 
           let res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/core/articles/${Number(articleId)}/images`,
             {
               method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
               body: JSON.stringify({
-                fileName: file.name,
+                fileName: safeFileName,
                 contentType: file.type,
               })
             })
-          let jsonData = await res.json()
-          if (!res.ok) throw new Error(`${res.status} ${jsonData.data.error} (${jsonData._id})`)
+          let jsonData = await res.json().catch(() => null)
+          if (!res.ok) {
+            const reason = jsonData?.data?.error ?? res.statusText
+            const traceId = jsonData?._id ? ` (${jsonData._id})` : ""
+            throw new Error(`${res.status} ${reason}${traceId}`)
+          }
           
           const { url, location } = jsonData.data
           res = await fetch(url, {
@@ -50,10 +76,13 @@ export default class SimpleImage {
             method: 'PUT',
             body: file,
           })
-          if (!res.ok) throw new Error(`${res.status}`)
+          if (!res.ok) throw new Error(`Gagal mengunggah ke penyimpanan (${res.status})`)
+          statusEl.remove();
           this._createImage(location)
         } catch (err){
+          statusEl.remove();
           console.error(err)
+          toast.error(`Gagal mengunggah gambar: ${err.message}`)
         }
       }
     });
@@ -63,32 +92,33 @@ export default class SimpleImage {
 
   save(blockContent){
     const img = blockContent.querySelector('img')
-    const caption = blockContent.querySelector('input')
+    const caption = blockContent.querySelector('input[type="text"]')
     
     return {
       file:{
         url: img ? img.id : ""
       },
-      caption: caption.value,
+      caption: caption ? caption.value : "",
     }
   }
 
   _createImage(url) {
     const image = document.createElement('img');
     const caption = document.createElement('input');
-    const imgInput = document.getElementById("content-img-input")
+    const imgInput = this.wrapper.querySelector('input[type="file"]')
     image.id = url
     image.src = process.env.NEXT_PUBLIC_GCLOUD_PREFIX + url;
+    caption.type = 'text';
     caption.placeholder = 'Caption...';
     caption.value = this.data && this.data.caption ? this.data.caption : '';
     caption.className = "w-full mt-2 p-2 bg-slate-100"
     this.wrapper.appendChild(image);
     this.wrapper.appendChild(caption);
-    if(imgInput) this.wrapper.removeChild(imgInput)
+    if(imgInput) imgInput.remove()
   }
 
   validate(savedData) {
-    if (!savedData.file.url.trim()) {
+    if (!savedData?.file?.url?.trim()) {
       return false;
     }
 

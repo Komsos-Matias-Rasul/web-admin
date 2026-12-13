@@ -18,19 +18,38 @@ const EditArticlePage = async ({ params }) => {
   let initialData
 
   try {
-    const res = await fetch(`${process.env.BACKEND_URL}/api/core/articles/${articleId}`)
-    const jsonData = await res.json()
+    const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL
+    const res = await fetch(`${backendUrl}/api/core/articles/${articleId}`, {
+      cache: "no-store",
+    })
+    const jsonData = await res.json().catch(() => null)
     if (!res.ok) {
-      throw new Error(`${res.status} ${jsonData.data.error} (${jsonData._id})`)
+      const reason = jsonData?.data?.error ?? res.statusText
+      const traceId = jsonData?._id ? ` (${jsonData._id})` : ""
+      throw new Error(`${res.status} ${reason}${traceId}`)
     }
     const { data } = jsonData
-    const contents = JSON.parse(data.contents)
-    const lastUpdate = new Date(data.updatedAt).toLocaleString('id-US', {
-      dateStyle: 'long',
-      timeStyle: 'short',
-    })
+    let contents = { blocks: [] }
+    if (typeof data?.contents === "string" && data.contents.trim() !== "") {
+      try {
+        const parsed = JSON.parse(data.contents)
+        if (parsed && Array.isArray(parsed.blocks)) {
+          contents = parsed
+        }
+      } catch (_parseErr) {
+        contents = { blocks: [] }
+      }
+    } else if (data?.contents && Array.isArray(data.contents.blocks)) {
+      contents = data.contents
+    }
+    const lastUpdate = data?.updatedAt
+      ? new Date(data.updatedAt).toLocaleString('id-US', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+        })
+      : "-"
     initialData = {
-      title: data.title,
+      title: data?.title || "Untitled Article",
       contents,
       lastUpdate,
     }
