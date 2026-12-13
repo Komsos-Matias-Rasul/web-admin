@@ -15,6 +15,7 @@ export const EditionsTable = ({ data, onChange }) => {
   const [initialFilename, setInitialFilename] = useState("")
   const [isRenameModalOpen, setIsRenameModalOpen] = useState(false)
   const [isUpdateImageModalOpen, setIsUpdateImageModalOpen] = useState(false)
+  const currentActiveEdition = Array.isArray(data) ? data.find((item) => item.status) : null
   const onChangeImage = (editionId) => {
     setEditionId(editionId)
     setIsUpdateImageModalOpen(true)
@@ -86,7 +87,12 @@ export const EditionsTable = ({ data, onChange }) => {
                       </Link>
                       {
                         edition.publishedAt === null &&
-                        <PublishEdition editionId={edition.id} editionTitle={edition.title} onSuccess={onChange} />
+                        <PublishEdition
+                          editionId={edition.id}
+                          editionTitle={edition.title}
+                          activeEditionTitle={currentActiveEdition?.title}
+                          onSuccess={onChange}
+                        />
                       }
                     </div>
                   </td>
