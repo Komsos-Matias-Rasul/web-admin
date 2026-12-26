@@ -3,6 +3,7 @@ import { ModalComponent } from "../ModalComponent"
 import { toast } from 'sonner'
 import { useState } from "react"
 import { FiUploadCloud } from "react-icons/fi"
+import { sanitizePlainText } from "@/helpers/text"
 
 const asyncBeritaImgCompress = (path, id) => {
   return new Promise(async(resolve, reject) => {
@@ -121,10 +122,10 @@ export const CreateNewBeritaModal = ({ onSuccess = () => null }) => {
     }
 
     const beritaData = {
-      title: beritaTitle,
-      section,
-      descriptions,
-      details,
+      title: sanitizePlainText(beritaTitle),
+      section: sanitizePlainText(section),
+      descriptions: sanitizePlainText(descriptions),
+      details: sanitizePlainText(details, { preserveNewlines: true }),
       publishStart: new Date(publishStart).toISOString(),
       publishEnd: new Date(publishEnd).toISOString(),
       thumbImg: fileName,

@@ -49,3 +49,17 @@
   scrollbar-color: #c0c5cf transparent;
   scrollbar-width: thin;
 }
+
+/* Editor.js natural whole-word wrapping (prevents mid-word breaks like "Na" / "mun") */
+#editorjs-container .ce-paragraph,
+#editorjs-container .cdx-quote__text,
+#editorjs-container .cdx-quote__caption,
+#editorjs-container .cdx-list__item,
+#editorjs-container .ce-header,
+#editorjs-container [contenteditable="true"] {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  hyphens: none;
+}

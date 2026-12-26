@@ -4,6 +4,7 @@ import { useState } from "react"
 import { ModalComponent } from "../ModalComponent"
 import { toast } from "sonner"
 import { FiEdit } from "react-icons/fi";
+import { sanitizePlainText } from "@/helpers/text";
 
 const handleUpdate = async (beritaData, setIsLoading, onSuccess) => {
   setIsLoading(true)
@@ -56,6 +57,10 @@ export const UpdateBerita = ({ initialData, onSuccess }) => {
     }
     handleUpdate({
       ...beritaData,
+      title: sanitizePlainText(beritaData.title || ""),
+      section: sanitizePlainText(beritaData.section || ""),
+      descriptions: sanitizePlainText(beritaData.descriptions || ""),
+      details: sanitizePlainText(beritaData.details || "", { preserveNewlines: true }),
       publishStart: new Date(beritaData.publishStart).toISOString(),
       publishEnd: new Date(beritaData.publishEnd).toISOString(),
     }, setIsLoading, _onSuccess)

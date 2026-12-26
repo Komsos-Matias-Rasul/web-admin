@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/PageHeader"
 import WriteArticle from "@/components/WriteArticle"
 import { BackButton } from "@/components/BackButton";
+import { normalizeEditorData, sanitizePlainText } from "@/helpers/text";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -42,6 +43,7 @@ const EditArticlePage = async ({ params }) => {
     } else if (data?.contents && Array.isArray(data.contents.blocks)) {
       contents = data.contents
     }
+    contents = normalizeEditorData(contents)
     const lastUpdate = data?.updatedAt
       ? new Date(data.updatedAt).toLocaleString('id-US', {
           dateStyle: 'long',
@@ -49,7 +51,7 @@ const EditArticlePage = async ({ params }) => {
         })
       : "-"
     initialData = {
-      title: data?.title || "Untitled Article",
+      title: sanitizePlainText(data?.title || "") || "Untitled Article",
       contents,
       lastUpdate,
     }

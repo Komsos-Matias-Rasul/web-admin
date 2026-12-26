@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link"
 import { FiArrowUpRight } from "react-icons/fi";
 import useSWR from "swr";
+import { normalizeEditorData, normalizeNonBreakingSpaces, sanitizePlainText } from "@/helpers/text";
 
 const BlockTypeChip = ({type}) => <span className="z-100 select-none bg-slate-200 text-slate-600 rounded-full px-3 mt-1 absolute invisible scale-75 peer-hover:scale-100 peer-hover:visible right-0 transition-transform">{type}</span>
 
@@ -15,7 +16,7 @@ const parseJSONContents = (contents) => {
       return (
         <div key={block.id} className="relative mb-8">
           <div className="border-l-2 border-xmas-tertiary/25 pb-4 hover:bg-emerald-500/15 transition-colors peer">
-            <div className="text-dark-primary/80 text-lg pl-8 italic leading-loose" dangerouslySetInnerHTML={{__html: block.data.text}}></div>
+            <div className="text-dark-primary/80 text-lg pl-8 italic leading-loose break-words" dangerouslySetInnerHTML={{__html: normalizeNonBreakingSpaces(block.data?.text || "")}}></div>
           </div>
           <BlockTypeChip type={block.type} />
         </div>
@@ -24,7 +25,7 @@ const parseJSONContents = (contents) => {
     if (block.type === 'paragraph') {
       return (
         <div key={block.id} className="mb-8 relative">
-          <div className="text-dark-primary/80 text-lg leading-loose hover:bg-emerald-500/15 transition-colors peer" dangerouslySetInnerHTML={{__html: block.data.text}}></div>
+          <div className="text-dark-primary/80 text-lg leading-loose break-words hover:bg-emerald-500/15 transition-colors peer" dangerouslySetInnerHTML={{__html: normalizeNonBreakingSpaces(block.data?.text || "")}}></div>
           <BlockTypeChip type={block.type} />
         </div>
       )
@@ -34,21 +35,25 @@ const parseJSONContents = (contents) => {
         <div key={block.id} className="my-8 relative">
           <Image
             src={process.env.NEXT_PUBLIC_GCLOUD_PREFIX + block.data.file.url}
-            alt={block.data.caption || ""}
+            alt={sanitizePlainText(block.data?.caption || "")}
             sizes="(max-width: 768px) 100vw, 50vw"
             height={0}
             width={200}
             className="w-full peer" />
-          <p className="italic mt-4 text-blue-primary font-semibold peer-hover:bg-emerald-500/15 transition-colors">{block.data.caption}</p>
+          <p className="italic mt-4 text-blue-primary font-semibold break-words peer-hover:bg-emerald-500/15 transition-colors">{sanitizePlainText(block.data?.caption || "")}</p>
           <BlockTypeChip type={block.type} />
         </div>
       )
     }
     if (block.type === "list") {
+      const items = Array.isArray(block.data?.items) ? block.data.items : []
       return (
         <ul key={block.id} className={"hover:bg-emerald-500/15 transition-colors pl-8 list-outside mb-4 " + (block.data.style === "unordered" ? " list-disc" : " list-decimal")}>
             {
-              block.data.items.map((listItem, i) => <li key={i} className="text-dark-primary text-lg leading-loose" dangerouslySetInnerHTML={{__html: listItem.content}} />)
+              items.map((listItem, i) => {
+                const itemHtml = typeof listItem === "string" ? listItem : (listItem?.content || "")
+                return <li key={i} className="text-dark-primary text-lg leading-loose break-words" dangerouslySetInnerHTML={{__html: normalizeNonBreakingSpaces(itemHtml)}} />
+              })
             }
         </ul>
       )
@@ -56,7 +61,7 @@ const parseJSONContents = (contents) => {
     if (block.type === "header") {
       return (
         <div key={block.id} className="relative mb-4">
-          <h3 className="text-dark-primary text-lg lg:text-xl font-bold hover:bg-emerald-500/15 transition-colors peer">{block.data.text}</h3>
+          <h3 className="text-dark-primary text-lg lg:text-xl font-bold break-words hover:bg-emerald-500/15 transition-colors peer" dangerouslySetInnerHTML={{__html: normalizeNonBreakingSpaces(block.data?.text || "")}} />
           <BlockTypeChip type={`h${block.data.level}`} />
         </div>
       )
@@ -83,7 +88,8 @@ const contentFetcher = async (endpoint) => {
   } else if (data?.contents && typeof data.contents === "object") {
     contentsJson = data.contents
   }
-  const contents = parseJSONContents(contentsJson) 
+  const normalized = normalizeEditorData(contentsJson)
+  const contents = parseJSONContents(normalized) 
 
   const readerData = {
     id: data.id,

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
+import { extractThumbText, normalizeEditorData } from "@/helpers/text";
 
 export const Editor = dynamic(() => import("@/components/Editor"), {
   ssr: false,
@@ -44,7 +45,7 @@ export const Editor = dynamic(() => import("@/components/Editor"), {
   };
 
 const WriteArticle = ({ articleContents, articleId, articleLastUpdate }) => {
-  const [contents, setContents] = useState(articleContents || { blocks: [] });
+  const [contents, setContents] = useState(() => normalizeEditorData(articleContents));
   const [lastUpdate, setLastUpdate] = useState(articleLastUpdate)
   const [isLoading, setIsLoading] = useState(false);
   const editorInstanceRef = useRef(null);
@@ -56,22 +57,16 @@ const WriteArticle = ({ articleContents, articleId, articleLastUpdate }) => {
       try {
         await editorInstanceRef.current.isReady
         latestContents = await editorInstanceRef.current.save()
-        setContents(latestContents)
       } catch (_saveErr) {
         // fallback to latest state
       }
     }
-    const items = Array.isArray(latestContents?.blocks) ? latestContents.blocks : []
-    const paragraphs = []
-    items.forEach((item) => {
-      if (item.type === "paragraph" && item.data?.text) {
-        paragraphs.push(item.data.text)
-      }
-    })
-    const thumbText = paragraphs.join(" ")
+    const normalizedContents = normalizeEditorData(latestContents)
+    setContents(normalizedContents)
+    const thumbText = extractThumbText(normalizedContents)
     const articleData = {
       id: articleId,
-      contents: latestContents,
+      contents: normalizedContents,
       thumbText,
     }
     handleSubmit(articleData, setIsLoading, setLastUpdate)
