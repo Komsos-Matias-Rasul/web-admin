@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader"
 import WriteArticle from "@/components/WriteArticle"
 import { BackButton } from "@/components/BackButton";
@@ -15,8 +16,14 @@ export const metadata = {
 
 const EditArticlePage = async ({ params }) => {
   const param = await params
-  const articleId = Number(param.articleId)
+  const rawArticleId = typeof param?.articleId === "string" ? param.articleId : ""
+  const articleId = /^\d+$/.test(rawArticleId) ? Number(rawArticleId) : NaN
+  if (!Number.isSafeInteger(articleId) || articleId <= 0) {
+    notFound()
+  }
+
   let initialData
+  let isNotFound = false
 
   try {
     const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL
@@ -24,36 +31,43 @@ const EditArticlePage = async ({ params }) => {
       cache: "no-store",
     })
     const jsonData = await res.json().catch(() => null)
-    if (!res.ok) {
+    if (res.status === 404) {
+      isNotFound = true
+    } else if (!res.ok) {
       const reason = jsonData?.data?.error ?? res.statusText
       const traceId = jsonData?._id ? ` (${jsonData._id})` : ""
       throw new Error(`${res.status} ${reason}${traceId}`)
-    }
-    const { data } = jsonData
-    let contents = { blocks: [] }
-    if (typeof data?.contents === "string" && data.contents.trim() !== "") {
-      try {
-        const parsed = JSON.parse(data.contents)
-        if (parsed && Array.isArray(parsed.blocks)) {
-          contents = parsed
+    } else {
+      const data = jsonData?.data
+      if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length === 0) {
+        isNotFound = true
+      } else {
+        let contents = { blocks: [] }
+        if (typeof data.contents === "string" && data.contents.trim() !== "") {
+          try {
+            const parsed = JSON.parse(data.contents)
+            if (parsed && Array.isArray(parsed.blocks)) {
+              contents = parsed
+            }
+          } catch (_parseErr) {
+            contents = { blocks: [] }
+          }
+        } else if (data.contents && Array.isArray(data.contents.blocks)) {
+          contents = data.contents
         }
-      } catch (_parseErr) {
-        contents = { blocks: [] }
+        contents = normalizeEditorData(contents)
+        const lastUpdate = data.updatedAt
+          ? new Date(data.updatedAt).toLocaleString('id-US', {
+              dateStyle: 'long',
+              timeStyle: 'short',
+            })
+          : "-"
+        initialData = {
+          title: sanitizePlainText(data.title || "") || "Untitled Article",
+          contents,
+          lastUpdate,
+        }
       }
-    } else if (data?.contents && Array.isArray(data.contents.blocks)) {
-      contents = data.contents
-    }
-    contents = normalizeEditorData(contents)
-    const lastUpdate = data?.updatedAt
-      ? new Date(data.updatedAt).toLocaleString('id-US', {
-          dateStyle: 'long',
-          timeStyle: 'short',
-        })
-      : "-"
-    initialData = {
-      title: sanitizePlainText(data?.title || "") || "Untitled Article",
-      contents,
-      lastUpdate,
     }
   } catch (err) {
     console.error(err)
@@ -65,6 +79,10 @@ const EditArticlePage = async ({ params }) => {
         </div>
       </main>
     )
+  }
+
+  if (isNotFound) {
+    notFound()
   }
   
   return (
